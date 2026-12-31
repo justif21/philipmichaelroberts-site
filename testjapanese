@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Japanese speech test | Hobbies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:610px;padding:24px 14px 60px;background:#f6f4ee;color:#173b39;font:16px/1.45 system-ui,sans-serif}
+header,section{margin-bottom:14px}
+section{background:white;border:1px solid #d7e1db;padding:16px;border-radius:18px}
+h1,h2,p{margin:0 0 8px}h1{font: bold 32px Georgia,serif}h2{font-size:19px}
+small,.hint{display:block;font-size:14px;color:#49625f;margin-top:6px}
+.tag{font-size:12px;text-transform:uppercase;letter-spacing:2px;font-weight:bold;color:#a03e21}
+button,select,textarea{font:inherit;border-radius:10px;border:1px solid #bcd0cb;color:inherit;background:#fff;padding:9px;min-height:46px;min-width:0;max-width:100%}
+button,summary{cursor:pointer;font-weight:600;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+select,textarea{width:100%;display:block;margin:6px 0}
+.row{display:flex;gap:8px;margin-top:10px;align-items:center}
+.row>*{flex:1}
+.primary{color:white;background:#11695d;border-color:#11695d}
+#stop{background:#ffece2;color:#922d11;border-color:transparent}
+#card{background:#143e3b;color:white;padding:20px;border-radius:14px;margin:12px 0;overflow-wrap:anywhere}
+#word{font: bold 28px/1.2 Georgia,serif;margin:6px 0}
+#topic{color:#abdfc9;font-size:14px}
+#allow{background:#fff0df;padding:10px;border-radius:8px}
+input{width:20px;height:20px;vertical-align:middle}
+summary{padding:10px 0}
+#status{overflow-wrap:anywhere}
+#report{font:14px/1.5 monospace}
+</style>
+<header><div class="tag">Hobbies &nbsp; / &nbsp; Japanese &nbsp; / &nbsp; Phase 2</div>
+<h1>Japanese speech test</h1>
+<details><summary>How to run the test</summary>
+<p>Use Safari on your iPhone. Check media volume and audio output. Start with Mizu at both speeds, then try Replay. Tap Stop during the long sentence.</p>
+<p>Compare A and B for Gakkou, then B and C for the isolated particles and the long sentence. D is an optional romaji comparison. Try another voice if available.</p>
+<p>Rate what you hear, even if the browser reports playback ended. Select Unsure if you cannot judge pronunciation. Copy the report before closing or refreshing this page.</p>
+</details></header>
+<section>
+<h2>1 &nbsp; Japanese voice</h2>
+<select id="voice" aria-label="Japanese voice"></select>
+<div id="allow" hidden><label><input type="checkbox" id="consent"> Allow this voice. It may send sample text to a remote speech service.</label></div>
+<div class="row"><small id="info" role="status"></small><button id="scan">Refresh voices</button></div>
+<label><input type="checkbox" id="silent"> Text only</label>
+</section>
+<section>
+<h2>2 &nbsp; Listen and compare</h2>
+<select id="sample" aria-label="Example"></select>
+<div id="card"><div id="topic"></div><div id="word"></div><div id="meaning"></div></div>
+<div class="row"><button id="prev">Previous</button><span id="count" style="text-align:center"></span><button id="next">Next</button></div>
+<label>Speech input<select id="mode">
+<option>A - Native writing</option><option>B - Phonetic reading</option><option>C - Adjusted reading</option><option>D - Romaji experiment</option></select></label>
+<small id="tip"></small>
+<div class="row"><button class="primary" id="normal">Play normal</button><button class="primary" id="slow">Play slow</button></div>
+<div class="row"><button id="replay">Replay</button><button id="stop">Stop</button></div>
+<p class="hint" role="status" id="status"></p>
+<label>Rate the last attempt<select id="rating" disabled>
+<option value="">Choose a result</option><option>Clear</option><option>Sounds wrong</option><option>Choppy</option><option>No sound</option><option>Unsure</option></select></label>
+<small id="last">Each playback gets its own rating.</small>
+</section>
+<section>
+<h2>3 &nbsp; Test results</h2>
+<label>Notes<textarea id="notes" rows="3" placeholder="iPhone model, iOS version, preferred voice, did Stop work?"></textarea></label>
+<p class="hint">Results stay in this tab until reload. Copy them before leaving. Only the built-in samples are used for speech.</p>
+<button class="primary" id="copy">Copy test results</button>
+<div id="copied" role="status"></div>
+<details id="details"><summary>Review or manually copy report</summary>
+<textarea id="report" aria-label="Test report" rows="12" readonly></textarea></details>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// Display, gloss, focus, native spelling, kana reading, optional override.
+const data=[
+['Mizu','Water','Short word','\u6c34','\u307f\u305a'],
+['Neko','Cat','Short word','\u732b','\u306d\u3053'],
+['Gakkou','School','Double consonant and long vowel','\u5b66\u6821','\u304c\u3063\u3053\u3046','\u304c\u3063\u3053\u30fc'],
+['Toukyou','Tokyo','Long vowels','\u6771\u4eac','\u3068\u3046\u304d\u3087\u3046','\u3068\u30fc\u304d\u3087\u30fc'],
+['Kyou','Today','Combined sounds','\u4eca\u65e5','\u304d\u3087\u3046','\u304d\u3087\u30fc'],
+['Kitte','Postage stamp','Double consonant','\u5207\u624b','\u304d\u3063\u3066'],
+['Shinbun','Newspaper','Nasal sounds','\u65b0\u805e','\u3057\u3093\u3076\u3093'],
+['Daijoubu','All right','Expression','\u5927\u4e08\u592b','\u3060\u3044\u3058\u3087\u3046\u3076','\u3060\u3044\u3058\u3087\u30fc\u3076'],
+['Taberu','To eat','Dictionary form','\u98df\u3079\u308b','\u305f\u3079\u308b'],
+['Tabeta','Ate','Past tense','\u98df\u3079\u305f','\u305f\u3079\u305f'],
+['Tabeteru','Eating','Casual contraction','\u98df\u3079\u3066\u308b','\u305f\u3079\u3066\u308b'],
+['Sugoi','Amazing','Conversational word','\u3059\u3054\u3044','\u3059\u3054\u3044'],
+['Hontou','Really','Long vowel','\u672c\u5f53','\u307b\u3093\u3068\u3046','\u307b\u3093\u3068\u30fc'],
+['Wa','Topic marker','Listen for wa or ha','\u306f','\u306f','\u308f'],
+['O','Object marker','Listen for o','\u3092','\u3092','\u304a'],
+['E','Direction marker','Listen for e or he','\u3078','\u3078','\u3048'],
+['Mizu o nomu.','I drink water.','Particle in context','\u6c34\u3092\u98f2\u3080\u3002','\u307f\u305a\u3092\u306e\u3080\u3002','\u307f\u305a\u304a\u306e\u3080\u3002'],
+['Nani o shiteru?','What are you doing?','Contraction','\u4f55\u3092\u3057\u3066\u308b\uff1f','\u306a\u306b\u3092\u3057\u3066\u308b\uff1f','\u306a\u306b\u304a\u3057\u3066\u308b\uff1f'],
+['Mou tabeta?','Have you eaten already?','Implied subject','\u3082\u3046\u98df\u3079\u305f\uff1f','\u3082\u3046\u305f\u3079\u305f\uff1f','\u3082\u30fc\u305f\u3079\u305f\uff1f'],
+['Daijoubu desu ka?','Are you okay?','Polite question','\u5927\u4e08\u592b\u3067\u3059\u304b\uff1f','\u3060\u3044\u3058\u3087\u3046\u3076\u3067\u3059\u304b\uff1f','\u3060\u3044\u3058\u3087\u30fc\u3076\u3067\u3059\u304b\uff1f'],
+['Chotto matte!','Wait a moment!','Double consonants','\u3061\u3087\u3063\u3068\u5f85\u3063\u3066\uff01','\u3061\u3087\u3063\u3068\u307e\u3063\u3066\uff01'],
+['Ore wa shiranai.','I do not know.','Informal speech','\u4ffa\u306f\u77e5\u3089\u306a\u3044\u3002','\u304a\u308c\u306f\u3057\u3089\u306a\u3044\u3002','\u304a\u308c\u308f\u3057\u3089\u306a\u3044\u3002'],
+['Gakkou e iku.','I go to school.','Direction marker','\u5b66\u6821\u3078\u884c\u304f\u3002','\u304c\u3063\u3053\u3046\u3078\u3044\u304f\u3002','\u304c\u3063\u3053\u30fc\u3048\u3044\u304f\u3002'],
+['Watashi wa kinou ie de ringo o tabeta.','I ate an apple at home yesterday.','Long sentence / Stop test','\u79c1\u306f\u6628\u65e5\u5bb6\u3067\u308a\u3093\u3054\u3092\u98df\u3079\u305f\u3002','\u308f\u305f\u3057\u306f\u304d\u306e\u3046\u3044\u3048\u3067\u308a\u3093\u3054\u3092\u305f\u3079\u305f\u3002','\u308f\u305f\u3057\u308f\u304d\u306e\u30fc\u3044\u3048\u3067\u308a\u3093\u3054\u304a\u305f\u3079\u305f\u3002']
+];
+const synth=window.speechSynthesis, supported=!!(synth && synth.getVoices && window.SpeechSynthesisUtterance);
+const menu=$('voice'), sample=$('sample'), mode=$('mode'), log=[];
+let voices=[], active=null, previous=0, timer, checked=false, scanError='';
+const key=v=>v && JSON.stringify([v.voiceURI,v.name,v.lang,v.localService]);
+const label=v=>v.name+' / '+v.lang+' / '+(v.localService===true?'local':v.localService===false?'remote':'unknown');
+const selected=()=>voices[menu.selectedIndex];
+data.forEach((r,i)=>sample.add(new Option((i+1)+'. '+r[0],i)));
+function report(){
+ $('report').value=['Hobbies speech test v1 | '+new Date().toISOString(),navigator.userAgent,
+ 'Speech API '+supported+' | '+$('info').textContent,...voices.map(label),
+ 'Text only tested: '+checked,'A native, B kana, C adjusted, D romaji',
+ ...log.map((r,i)=>(i+1)+'. '+r.name+' | '+r.state+' | '+(r.rating||'unrated')),
+ 'Notes: '+$('notes').value].join('\n');
+}
+function controls(){
+ const v=selected(), remote=v && v.localService!==true;
+ $('allow').hidden=!remote || $('silent').checked;
+ const reason=$('silent').checked?'Text only selected.':!v?'Text only. Refresh voices to check again.':remote&&!$('consent').checked?'Permission needed for this voice.':'';
+ for(const id of ['normal','slow','replay']) $(id).disabled=!!reason || (id==='replay'&&!previous);
+ $('stop').disabled=!active;
+ if(reason) $('status').textContent=reason;
+ report();
+ return !reason;
+}
+function finish(r,state,cancel=false){
+ if(active!==r)return;
+ clearTimeout(timer);active=null;r.state=state;
+ if(cancel)try{synth.cancel()}catch(e){r.state='Cancel failed'}
+ delete r.u;
+ $('status').textContent=r.state;controls();
+}
+function halt(reason){if(active)finish(active,reason,true)}
+function reset(){
+ halt('Interrupted by selection change');previous=0;
+ $('status').textContent='Tap a speed to listen.';
+ const i=sample.selectedIndex,r=data[i];
+ $('word').textContent=r[0];$('meaning').textContent=r[1];$('topic').textContent=r[2];
+ $('count').textContent=(i+1)+' / '+data.length;
+ $('prev').disabled=!i;$('next').disabled=i===data.length-1;
+ mode.options[2].disabled=!r[5];
+ if(!r[5]&&mode.selectedIndex===2)mode.selectedIndex=0;
+ $('tip').textContent=['Uses standard Japanese spelling.','Uses kana. A and B may be identical.','Experimental pronunciation override.','Uses Latin letters with the selected Japanese voice.'][mode.selectedIndex];
+ if(!r[5])$('tip').textContent+=' No C override for this example.';
+ controls();
+}
+function scan(){
+ const old=key(selected());scanError='';
+ try{voices=supported?synth.getVoices().filter(v=>/^ja([-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService===true)-Number(a.localService===true)):[]}
+ catch(e){voices=[];scanError='Voice lookup failed.'}
+ menu.replaceChildren();voices.forEach(v=>menu.add(new Option(label(v))));
+ if(!voices.length)menu.add(new Option('No Japanese voices found'));
+ menu.disabled=!voices.length;
+ menu.selectedIndex=Math.max(0,voices.findIndex(v=>key(v)===old));
+ $('info').textContent=scanError||(!supported?'Speech unavailable.':voices.length+' Japanese voice(s) detected.');
+ if(old!==key(selected())){$('consent').checked=false;reset()}else controls();
+}
+function play(rate,replay=false){
+ if(!rate||!controls())return;
+ halt('Replaced by another play');
+ const v=selected(), row=data[sample.selectedIndex], m=mode.selectedIndex;
+ previous=rate;
+ const r={name:row[0]+' | '+'ABCD'[m]+' | '+rate+'x'+(replay?' replay':'')+' | '+label(v),state:'Requested'};
+ active=r;log.push(r);$('last').textContent=r.name;
+ $('rating').disabled=false;$('rating').value='';$('status').textContent='Requesting playback...';controls();
+ try{
+ const u=r.u=new SpeechSynthesisUtterance([row[3],row[4],row[5],row[0]][m]);
+ u.lang=v.lang;u.voice=v;u.rate=rate;
+ u.onstart=()=>{if(active===r){r.state='Started';$('status').textContent='Playing...';report()}};
+ u.onend=()=>finish(r,'Browser reported end');
+ u.onerror=e=>finish(r,'Error: '+e.error);
+ timer=setTimeout(()=>finish(r,'Timed out',true),25000);
+ if(synth.paused)synth.resume();
+ synth.speak(u);
+ }catch(e){finish(r,'Error: '+e.name,true)}
+}
+$('voice').onchange=()=>{$('consent').checked=false;reset()};
+$('silent').onchange=()=>{if($('silent').checked)checked=true;reset()};
+$('consent').onchange=sample.onchange=mode.onchange=reset;
+$('prev').onclick=()=>{sample.selectedIndex--;reset()};
+$('next').onclick=()=>{sample.selectedIndex++;reset()};
+$('normal').onclick=()=>play(1);$('slow').onclick=()=>play(0.7);
+$('replay').onclick=()=>play(previous,true);$('stop').onclick=()=>halt('Stop requested');
+$('rating').onchange=()=>{log[log.length-1].rating=$('rating').value;report()};
+$('notes').oninput=report;
+$('copy').onclick=async()=>{
+ report();try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Copied. Paste into the chat.'}
+ catch(e){$('details').open=true;$('report').focus();$('report').select();$('copied').textContent='Select the report below and use Copy.'}
+};
+$('scan').onclick=scan;
+window.addEventListener('pagehide',()=>halt('Left page'));
+reset();scan();
+if(supported){synth.addEventListener('voiceschanged',scan);setTimeout(scan,1000)}
+</script>
+</html>
